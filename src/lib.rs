@@ -1,27 +1,31 @@
 use tokio::net::TcpListener;
 use axum::{
+    extract::Form,
     http::StatusCode,
     serve::Serve,
-    routing::get,
+    routing::{get, post},
     Router,
 };
+
+#[derive(serde::Deserialize)]
+struct FormData {
+    email: String,
+    name: String
+}
+
+async fn subscribe(Form(_user_data): Form<FormData>) -> StatusCode {
+    StatusCode::OK
+}
 
 async fn health_check() -> StatusCode {
     StatusCode::OK
 }
 
-pub async fn spawn_app() -> Result<u16, std::io::Error> {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
-    let server = run(listener)?;
-    let port = server.local_addr()?.port();
-    let _ = tokio::spawn(async move { server.await });
-    Ok(port)
-}
-
 pub fn run(listener: TcpListener) -> Result<Serve<TcpListener, Router<()>, Router<()>>, std::io::Error> {
     let app = Router::new()
         .route("/", get(|| async { "Hello, World!" }))
-        .route("/health_check", get(health_check));
+        .route("/health_check", get(health_check))
+        .route("/subscribe", post(subscribe));
 
     Ok(axum::serve(listener, app))
 }
