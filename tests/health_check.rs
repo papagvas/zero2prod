@@ -1,4 +1,4 @@
-use zero2prod::run;
+use zero2prod::startup::run;
 
 async fn spawn_app() -> Result<u16, std::io::Error> {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
