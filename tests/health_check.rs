@@ -83,7 +83,7 @@ async fn subscribe_returns_200_when_valid() {
 }
 
 #[tokio::test]
-async fn subscribe_returns_400_when_invalid() {
+async fn subscribe_returns_422_when_invalid() {
     let test_app = spawn_app("subscribe").await.expect("Failed to spawn an app");
     let client = reqwest::Client::new();
     let test_cases = [
