@@ -4,14 +4,16 @@ use axum::{
     routing::{get, post},
     Router,
 };
+use sqlx::PgPool;
 
 use crate::routes;
 
-pub fn run(listener: TcpListener) -> Result<Serve<TcpListener, Router<()>, Router<()>>, std::io::Error> {
+pub fn run(listener: TcpListener, connections: PgPool) -> Result<Serve<TcpListener, Router<()>, Router<()>>, std::io::Error> {
     let app = Router::new()
         .route("/", get(|| async { "Hello, World!" }))
         .route("/health_check", get(routes::health_check))
-        .route("/subscribe", post(routes::subscribe));
+        .route("/subscribe", post(routes::subscribe))
+        .with_state(connections);
 
     Ok(axum::serve(listener, app))
 }
