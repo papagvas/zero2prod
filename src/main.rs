@@ -13,6 +13,6 @@ async fn main() -> Result<(), std::io::Error> {
     let connections = sqlx::PgPool::connect(config.database.connection_string().expose_secret())
         .await
         .expect("Failed to create a connection pool");
-    let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{}", config.application_port)).await?;
+    let listener = tokio::net::TcpListener::bind(format!("{}:{}", config.application.host, config.application.port)).await?;
     run(listener, connections)?.await
 }
