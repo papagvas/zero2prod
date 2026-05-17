@@ -1,15 +1,30 @@
-use sqlx::{Connection, Executor, PgConnection, PgPool};
+use secrecy::ExposeSecret;
+use std::sync::LazyLock;
+use sqlx::{raw_sql, Connection, PgConnection, PgPool, AssertSqlSafe};
 use uuid::Uuid;
 
 use zero2prod::startup::run;
 use zero2prod::configuration::{DatabaseSettings, get_config};
+use zero2prod::telemetry;
 
 pub struct TestApp {
     pub address: String,
     pub connections: PgPool,
 }
 
+static TRACING: LazyLock<()> = LazyLock::new( || {
+    if std::env::var("TEST_LOG").is_ok() {  
+        let subscriber = telemetry::get_subscriber("test", "info", std::io::stdout);
+        telemetry::init_subscriber(subscriber);
+    } else {
+        let subscriber = telemetry::get_subscriber("test", "info", std::io::sink);
+        telemetry::init_subscriber(subscriber);
+    }
+});
+
 async fn spawn_app(endpoint: &str) -> Result<TestApp, std::io::Error> {
+    LazyLock::force(&TRACING);
+
     let mut config = get_config().expect("Failed to load config");
     config.database.database_name = Uuid::new_v4().to_string();
     let connections = configure_database(&config.database).await;
@@ -22,16 +37,16 @@ async fn spawn_app(endpoint: &str) -> Result<TestApp, std::io::Error> {
 }
 
 pub async fn configure_database(config: &DatabaseSettings) -> PgPool {
-    let mut connection = PgConnection::connect(&config.connection_string_without_db())
+    let mut connection = PgConnection::connect(config.connection_string_without_db().expose_secret())
         .await
         .expect("Failed to connect to Postgres");
     
-    connection
-        .execute(format!(r#"CREATE DATABASE "{}";"#, config.database_name).as_str())
+    raw_sql(AssertSqlSafe(format!(r#"CREATE DATABASE "{}";"#, config.database_name)))
+        .execute(&mut connection)
         .await
         .expect("Failed to create database.");
 
-    let connection_pool = PgPool::connect(&config.connection_string())
+    let connection_pool = PgPool::connect(config.connection_string().expose_secret())
         .await
         .expect("Failed to connect to Postgres.");
     sqlx::migrate!("./migrations")

@@ -16,7 +16,6 @@ pub struct FormData {
     name = "Adding a new subscriber",
     skip(connections, user_data),
     fields(
-        request_id = %Uuid::new_v4(),
         subscriber_email = %user_data.email,
         subscriber_name = %user_data.name,
     ))
