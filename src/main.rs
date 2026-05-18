@@ -1,4 +1,4 @@
-use secrecy::ExposeSecret;
+use sqlx::postgres::PgPoolOptions;
 
 use zero2prod::startup::run;
 use zero2prod::configuration::get_config;
@@ -10,9 +10,8 @@ async fn main() -> Result<(), std::io::Error> {
     telemetry::init_subscriber(subscriber);
 
     let config = get_config().expect("Failed to load config");
-    let connections = sqlx::PgPool::connect(config.database.connection_string().expose_secret())
-        .await
-        .expect("Failed to create a connection pool");
+    let connections = PgPoolOptions::new()
+        .connect_lazy_with(config.database.with_db());
     let listener = tokio::net::TcpListener::bind(format!("{}:{}", config.application.host, config.application.port)).await?;
     run(listener, connections)?.await
 }
